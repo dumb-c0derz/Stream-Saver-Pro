@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1120"><meta name="description" content="Android-first, local video download manager for your authorized media.">
+<title>Stream Saver Pro</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+<header class="topbar"><button class="brand" data-nav="home" aria-label="Stream Saver home"><span class="mark">↓</span><span>Stream<span class="accent">Saver</span><small>PRO</small></span></button><div class="top-actions"><button class="icon-btn" id="install" hidden title="Install on Android">＋ Install</button><button class="icon-btn" data-nav="settings" aria-label="Settings">⚙</button></div></header>
+<main>
+<section id="page-home" class="page">
+<div class="hero"><div class="eyebrow"><span class="online-dot"></span><span id="network-label">On device</span></div><h1>Save it.<br><span>Watch it later.</span></h1><p>Your video downloads, organized and processed on your device.</p></div>
+<div class="glass finder">
+<div class="section-head"><h2>Download a video</h2><button class="text-btn" id="batch-toggle">Batch links</button></div>
+<label for="source-url">Video URL</label><div class="url-line"><input id="source-url" type="url" inputmode="url" placeholder="Paste a video link" autocomplete="off" spellcheck="false"><button id="paste" class="secondary compact" title="Paste from clipboard">Paste</button></div>
+<div id="batch-box" hidden><label for="batch-urls">Video links, one per line</label><textarea id="batch-urls" rows="4" placeholder="https://…&#10;https://…"></textarea><p class="micro">Videos are added to the queue, not downloaded all at once.</p></div>
+<button id="find-video" class="primary full">Find video <span aria-hidden="true">→</span></button>
+<p class="micro" id="finder-hint">Bunny Stream, Cloudflare Stream, HLS, MP4 and compatible pages.</p>
+<details id="bunny-config" hidden><summary>Bunny library settings</summary><label for="bunny-cdn">Your public CDN hostname</label><input id="bunny-cdn" placeholder="vz-example.b-cdn.net"></details>
+<div id="recover-notice" class="notice" hidden></div>
+<p class="status" id="find-status" role="status" aria-live="polite"></p>
+<div id="video-result" hidden>
+<div class="result-info"><img id="thumbnail" alt="Video thumbnail" hidden referrerpolicy="no-referrer"><div class="placeholder-thumb" id="thumb-placeholder">▷</div><div class="result-text"><span class="tag" id="detected-provider">HLS</span><h3 id="video-title">Video</h3><p id="video-details" class="micro"></p></div></div>
+<div class="fields"><div><label for="quality">Quality</label><select id="quality"></select></div><div><label for="format">Format</label><select id="format"><option value="mp4">MP4</option><option value="original">Original stream</option></select></div></div>
+<label for="filename">File name</label><input id="filename" autocomplete="off" maxlength="110" placeholder="Video">
+<div class="fields"><button id="preview" class="secondary">Preview</button><button id="add-queue" class="primary">Add to queue</button></div><button id="save-direct" class="text-btn full">Choose save location &amp; download</button>
+<video id="preview-video" controls playsinline preload="none" hidden></video>
+</div></div>
+<div class="quickstats"><button class="glass metric" data-nav="downloads"><span class="micro">In queue</span><strong id="home-queue">0</strong><span>Downloads →</span></button><button class="glass metric" data-nav="history"><span class="micro">Completed</span><strong id="home-done">0</strong><span>History →</span></button></div>
+<div class="glass mini"><h3>Download locally</h3><p>Use Stream Saver only for media you own or have permission to save. Restricted, encrypted and DRM streams aren't supported.</p></div>
+</section>
+<section id="page-downloads" class="page" hidden><div class="page-heading"><h1>Downloads</h1><p>Manage your queue, speed and files.</p></div>
+<div class="glass network"><div class="section-head"><h2>Transfer overview</h2><span id="activity-pill" class="tag">Idle</span></div><div class="stats-grid"><div><span>Current speed</span><strong id="stat-speed">0 B/s</strong></div><div><span>Peak speed</span><strong id="stat-peak">0 B/s</strong></div><div><span>Connections</span><strong id="stat-connections">0</strong></div><div><span>Retries</span><strong id="stat-retries">0</strong></div></div><canvas id="speed-chart" width="600" height="130" aria-label="Recent download speed chart"></canvas><p id="network-hint" class="micro"></p></div>
+<div class="section-head spaced"><h2>Queue <span id="queue-count" class="muted"></span></h2><button class="text-btn" id="retry-all">Retry failed</button></div><div class="filter-row"><select id="queue-sort" aria-label="Sort downloads"><option value="priority">Queue order</option><option value="name">Name</option><option value="size">Size</option><option value="status">Status</option></select><button class="secondary compact" id="remove-done">Clear completed</button></div><div id="queue-list"></div>
+<div class="section-head spaced"><h2>Recover interrupted</h2></div><div id="recovery-list"></div>
+</section>
+<section id="page-history" class="page" hidden><div class="page-heading"><h1>History</h1><p>On-device download and diagnostic records.</p></div>
+<div class="segmented" id="history-tabs"><button data-history="success" class="selected">Saved</button><button data-history="failures">Failures</button><button data-history="providers">Providers</button></div>
+<div id="history-success"><div class="section-head spaced"><h2>Completed downloads</h2><button class="text-btn" id="clear-history">Clear</button></div><div id="history-list"></div></div>
+<div id="history-failures" hidden><div class="section-head spaced"><h2>Failed attempts</h2><button class="text-btn" id="clear-diagnostics">Clear</button></div><div class="fields"><button class="secondary" id="copy-report">Copy report</button><button class="secondary" id="export-report">Export JSON</button></div><button id="export-csv" class="text-btn">Export CSV</button><div id="diagnostics-list"></div></div>
+<div id="history-providers" hidden><div class="section-head spaced"><h2>Provider compatibility</h2></div><div id="provider-list"></div><div class="notice">RedshoreMedia: local browser tests returned HTTP 200 but blocked the page via CORS. Hosted-origin access remains unverified.</div></div>
+</section>
+<section id="page-tools" class="page" hidden><div class="page-heading"><h1>Media tools</h1><p>Work with files already on your phone.</p></div><div class="tool-grid" id="tool-grid">
+<button class="glass tool" data-tool="remux"><span>↻</span><strong>TS to MP4</strong><small>Convert without re-encoding</small></button>
+<button class="glass tool" data-tool="audio"><span>♫</span><strong>Extract audio</strong><small>Local compatible tracks</small></button>
+<button class="glass tool" data-tool="trim"><span>✂</span><strong>Video trimmer</strong><small>Cut by time</small></button>
+<button class="glass tool" data-tool="merge"><span>⊕</span><strong>Video merger</strong><small>Join compatible files</small></button>
+<button class="glass tool" data-tool="thumbnail"><span>▧</span><strong>Thumbnail maker</strong><small>Capture a video frame</small></button>
+<button class="glass tool" data-tool="inspect"><span>ⓘ</span><strong>Media inspector</strong><small>Size, duration, resolution</small></button></div>
+<div id="tool-panel" class="glass" hidden><div class="section-head"><h2 id="tool-title">Media tool</h2><button class="text-btn" id="close-tool">Close</button></div><label for="tool-files">Select local media</label><input id="tool-files" type="file" accept="video/*,audio/*,.ts,.m3u8,.m4a"><div id="tool-time" class="fields" hidden><div><label for="start-time">Start (seconds)</label><input id="start-time" type="number" min="0" step="0.1" value="0"></div><div><label for="end-time">End (seconds)</label><input id="end-time" type="number" min="0.1" step="0.1" value="10"></div></div><button class="primary full" id="run-tool">Run tool</button><button class="secondary full" id="cancel-tool" hidden>Cancel</button><p class="status" id="tool-status"></p><div id="tool-output"></div><p class="micro">Advanced tools use an on-demand WASM engine with a conservative file-size limit; they may require compatible codecs and extra memory.</p></div>
+</section>
+<section id="page-settings" class="page" hidden><div class="page-heading"><h1>Settings</h1><p>Make Stream Saver work for your phone.</p></div>
+<div class="glass settings-card"><h2>Appearance</h2><label for="setting-theme">Theme</label><select id="setting-theme"><option value="dark">Dark glass</option><option value="light">Light glass</option><option value="system">System</option></select></div>
+<div class="glass settings-card"><h2>Download preferences</h2><label for="setting-quality">Default quality</label><select id="setting-quality"><option value="best">Best available</option><option value="smart">Smart (network-aware)</option><option value="1080">1080p or lower</option><option value="720">720p or lower</option><option value="480">480p or lower</option><option value="lowest">Data saver</option></select>
+<label for="setting-format">Default format</label><select id="setting-format"><option value="mp4">MP4</option><option value="original">Original stream</option></select>
+<label for="setting-speed">Speed mode</label><select id="setting-speed"><option value="auto">Automatic · adaptive</option><option value="saver">Data saver · 2 requests</option><option value="balanced">Balanced · 4</option><option value="turbo">Turbo · 8</option><option value="extreme">Extreme · up to 16</option></select>
+<label for="setting-bufferMB">Raw segment buffer budget (MB)</label><select id="setting-bufferMB"><option value="8">8 · Low memory</option><option value="16">16</option><option value="32">32 · Recommended</option><option value="64">64 · Capable devices</option></select>
+<label for="setting-maxActive">Simultaneous videos</label><select id="setting-maxActive"><option value="1">One at a time (recommended)</option><option value="2">Automatic · up to 2 on capable phones</option></select>
+<label class="switch"><input id="setting-recovery" type="checkbox"><span>Keep recovery checkpoints<small>Disk staging allows interrupted HLS jobs to resume with a matching fresh URL.</small></span></label>
+<label class="switch"><input id="setting-awake" type="checkbox"><span>Keep screen awake<small>While the download manager is visible.</small></span></label>
+<label class="switch"><input id="setting-wifiOnly" type="checkbox"><span>Wi-Fi only<small>Enforced when the browser reports network type; otherwise downloads wait.</small></span></label>
+<label class="switch"><input id="setting-notifications" type="checkbox"><span>Completion notifications<small>Where supported by Android and the browser.</small></span></label></div>
+<div class="glass settings-card"><h2>Privacy &amp; storage</h2><label class="switch"><input id="setting-privacy" type="checkbox"><span>Private mode<small>Don't save new history, diagnostics or recovery metadata.</small></span></label><p id="storage-info" class="micro">Checking browser storage…</p><button class="secondary full" id="clear-temp">Clear temporary files</button><div class="fields"><button class="secondary" id="export-settings">Export settings</button><button class="secondary" id="import-settings">Import settings</button></div><input type="file" id="settings-file" accept="application/json" hidden><button class="text-btn danger full" id="clear-all">Clear application data</button></div>
+<div class="glass settings-card"><div class="section-head"><h2>About</h2><span class="tag">v3.0.0</span></div><p class="micro">Standalone Android-first website. No tracking or backend.</p><button class="secondary full" id="check-update">Check for updates</button><a class="text-btn" href="./CHANGELOG.md" target="_blank" rel="noopener">What's new</a><p id="settings-message" class="status"></p></div></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation"><button data-nav="home" class="active"><span>⌂</span>Home</button><button data-nav="downloads"><span>↓</span>Downloads<i id="nav-badge" hidden></i></button><button data-nav="history"><span>◷</span>History</button><button data-nav="tools"><span>✦</span>Tools</button><button data-nav="settings"><span>⚙</span>Settings</button></nav>
+<div id="toast" role="status" hidden></div>
+</div>
+<script type="module" src="./js/app.js"></script>
+</body></html>
