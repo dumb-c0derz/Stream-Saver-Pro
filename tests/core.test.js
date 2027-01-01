@@ -1,3 +1,4 @@
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
@@ -70,4 +71,26 @@ test('disk-backed recovery reuses already staged segments without persisting URL
   const record=recoveryList()[0];assert.equal(record.counts.v,2);assert(!JSON.stringify(record).includes('SECRET'));
   failed=false;seen=[];const [out]=await execute(job,tiny,new Control());assert.deepEqual([...new Uint8Array(await out.file.arrayBuffer())],[0,1,2]);assert.deepEqual(seen,['s2.ts']);assert.equal(recoveryList().length,0);
  }finally{delete navigator.storage;delete globalThis.localStorage}
+});
+test('V1 Bunny scanner finds matching signed playlist after more than 12 unrelated playlists',async()=>{
+ const many=Array.from({length:20},(_,i)=>'"https://other.example/'+i+'/playlist.m3u8"').join(' ');
+ const escaped=master.replaceAll('&','&amp;').replaceAll('/','\\/');
+ const original=master;
+ const calls=[];
+ mockFetch(async u=>{calls.push(String(u));if(String(u)===embed)return fakeResponse(many+' "'+escaped+'"');if(String(u)===original)return fakeResponse(hls);return fakeResponse('', 'text/plain',404)});
+ const r=await resolveVideo(play);assert.equal(r.provider,'Bunny Stream');assert.equal(r.variants.length,2);assert.equal(calls[1],original);
+});
+test('Bunny fallback preserves authorized query parameters on alternate official embed',async()=>{
+ const alternative=embed.replace('player.mediadelivery.net','iframe.mediadelivery.net'),calls=[];
+ mockFetch(async u=>{calls.push(String(u));if(String(u)===embed)return fakeResponse('<title>No source</title>');if(String(u)===alternative)return fakeResponse(JSON.stringify({hls:master}));if(String(u)===master)return fakeResponse(hls);return fakeResponse('', 'text/plain',404)});
+ assert.equal((await resolveVideo(play)).provider,'Bunny Stream');assert.deepEqual(calls,[embed,alternative,master]);
+});
+test('Bunny explicit authorization denial is not retried through another hostname',async()=>{
+ const calls=[];mockFetch(async u=>{calls.push(String(u));return fakeResponse('Denied','text/plain',403)});
+ await assert.rejects(resolveVideo(play),e=>e.category==='Authorization required');assert.deepEqual(calls,[embed]);
+});
+test('Bunny iframe input can fall back to player after a cross-origin network failure',async()=>{
+ const primary=embed.replace('player.mediadelivery.net','iframe.mediadelivery.net'),calls=[];
+ mockFetch(async u=>{calls.push(String(u));if(String(u)===primary)throw new TypeError('Failed to fetch');if(String(u)===embed)return fakeResponse(JSON.stringify({hls:master}));if(String(u)===master)return fakeResponse(hls);return fakeResponse('', 'text/plain',404)});
+ assert.equal((await resolveVideo(primary)).provider,'Bunny Stream');assert.deepEqual(calls,[primary,embed,master]);
 });
