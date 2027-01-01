@@ -1,4 +1,5 @@
-const CACHE='stream-saver-v3.0.0';
+
+const CACHE='stream-saver-v3.0.0-bunny-fix1';
 const APP=['./','./index.html','./styles.css','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./version.json','./CHANGELOG.md','./js/app.js','./js/util.js','./js/providers.js','./js/storage.js','./js/diagnostics.js','./js/engine.js','./js/mp4.js','./js/mux.js','./js/tools.js','./workers/transmux.js','./workers/media-tools.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP)))); // No forced activation during transfers.
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('stream-saver-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
